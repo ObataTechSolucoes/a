@@ -1,0 +1,328 @@
+package com.example.conversoriptu;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import android.os.Bundle;
+import android.widget.*;
+import java.text.NumberFormat;
+import java.util.Locale;
+
+public class MainActivity extends AppCompatActivity {
+
+    // Conversor
+    private EditText etAmount, etRateUsd, etRateEur;
+    private RadioGroup rgConv;
+    private RadioButton rbUsdToBrl, rbBrlToUsd, rbBrlToEur, rbEurToUsd;
+    private TextView tvConvResult;
+
+    // IPTU
+    private EditText etIptu, etMulta, etJuros;
+    private TextView tvIptuTotal;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+
+        // Conversor — refs
+        etAmount = findViewById(R.id.etAmount);
+        etRateUsd = findViewById(R.id.etRateUsd);
+        etRateEur = findViewById(R.id.etRateEur);
+        rgConv    = findViewById(R.id.rgConv);
+        rbUsdToBrl = findViewById(R.id.rbUsdToBrl);
+        rbBrlToUsd = findViewById(R.id.rbBrlToUsd);
+        rbBrlToEur = findViewById(R.id.rbBrlToEur);
+        rbEurToUsd = findViewById(R.id.rbEurToUsd);
+        Button btnConvert = findViewById(R.id.btnConvert);
+        tvConvResult = findViewById(R.id.tvConvResult);
+
+        btnConvert.setOnClickListener(v -> doConvert());
+
+        // IPTU — refs
+        etIptu  = findViewById(R.id.etIptu);
+        etMulta = findViewById(R.id.etMulta);
+        etJuros = findViewById(R.id.etJuros);
+        Button btnCalcIptu = findViewById(R.id.btnCalcIptu);
+        tvIptuTotal = findViewById(R.id.tvIptuTotal);
+
+        btnCalcIptu.setOnClickListener(v -> calcIptu());
+    }
+
+    private void doConvert() {
+        try {
+            double amount  = parse(etAmount);
+            double rateUsd = parse(etRateUsd); // R$/USD
+            double rateEur = parse(etRateEur); // R$/EUR
+            double result;
+            String label;
+
+            int sel = rgConv.getCheckedRadioButtonId();
+            if (sel == R.id.rbUsdToBrl) {
+                result = amount * rateUsd; label = "USD → BRL";
+            } else if (sel == R.id.rbBrlToUsd) {
+                result = amount / rateUsd; label = "BRL → USD";
+            } else if (sel == R.id.rbBrlToEur) {
+                result = amount / rateEur; label = "BRL → EUR";
+            } else if (sel == R.id.rbEurToUsd) {
+                // taxa cruzada: (R$/EUR) / (R$/USD) = USD por EUR
+                double eurToUsd = rateEur / rateUsd;
+                result = amount * eurToUsd; label = "EUR → USD";
+            } else {
+                toast("Selecione um tipo de conversão");
+                return;
+            }
+
+            tvConvResult.setText(label + ": " + brMoney(result));
+        } catch (Exception e) {
+            toast("Preencha todos os campos do conversor");
+        }
+    }
+
+    private void calcIptu() {
+        try {
+            double iptu  = parse(etIptu);
+            double multa = parse(etMulta);
+            double juros = parse(etJuros);
+            double total = iptu + multa + juros;
+            tvIptuTotal.setText("Total a pagar: " + brMoney(total));
+        } catch (Exception e) {
+            toast("Preencha IPTU, Multa e Juros (R$)");
+        }
+    }
+
+    private double parse(EditText et) { return Double.parseDouble(et.getText().toString().trim().replace(',', '.')); }
+    private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
+    private String brMoney(double v) { return NumberFormat.getCurrencyInstance(new Locale("pt","BR")).format(Math.round(v*100)/100.0); }
+}
+
+
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <LinearLayout
+        android:orientation="vertical" android:padding="20dp"
+        android:layout_width="match_parent" android:layout_height="wrap_content">
+
+        <!-- Conversor -->
+        <TextView android:text="CONVERSOR DE MOEDAS" android:textStyle="bold"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+        <EditText android:id="@+id/etAmount" android:hint="Valor" android:inputType="numberDecimal"
+            android:layout_width="match_parent" android:layout_height="wrap_content"/>
+        <EditText android:id="@+id/etRateUsd" android:hint="Cotação USD (R$/USD)" android:inputType="numberDecimal"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"/>
+        <EditText android:id="@+id/etRateEur" android:hint="Cotação EUR (R$/EUR)" android:inputType="numberDecimal"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"/>
+
+        <RadioGroup android:id="@+id/rgConv"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp">
+            <RadioButton android:id="@+id/rbUsdToBrl" android:text="Dólar → Real"/>
+            <RadioButton android:id="@+id/rbBrlToUsd" android:text="Real → Dólar"/>
+            <RadioButton android:id="@+id/rbBrlToEur" android:text="Real → Euro"/>
+            <RadioButton android:id="@+id/rbEurToUsd" android:text="Euro → Dólar"/>
+        </RadioGroup>
+
+        <Button android:id="@+id/btnConvert" android:text="Converter"
+            android:layout_width="match_parent" android:layout_height="wrap_content"/>
+        <TextView android:id="@+id/tvConvResult" android:text="Resultado aparecerá aqui"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp"/>
+
+        <View android:layout_width="match_parent" android:layout_height="1dp"
+            android:background="#DDD" android:layout_marginTop="16dp" android:layout_marginBottom="16dp"/>
+
+        <!-- IPTU -->
+        <TextView android:text="IPTU — Total a pagar" android:textStyle="bold"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+        <EditText android:id="@+id/etIptu" android:hint="IPTU (R$)" android:inputType="numberDecimal"
+            android:layout_width="match_parent" android:layout_height="wrap_content"/>
+        <EditText android:id="@+id/etMulta" android:hint="Multa (R$)" android:inputType="numberDecimal"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"/>
+        <EditText android:id="@+id/etJuros" android:hint="Juros (R$)" android:inputType="numberDecimal"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"/>
+        <Button android:id="@+id/btnCalcIptu" android:text="Calcular Total"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"/>
+        <TextView android:id="@+id/tvIptuTotal" android:text="Total a pagar: R$ 0,00"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp"/>
+    </LinearLayout>
+</ScrollView>
+
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.example.conversoriptu">
+    <application
+        android:label="Conversor+IPTU"
+        android:theme="@style/Theme.Material3.DayNight.NoActionBar">
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
+
+
+
+package com.example.seguro;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import android.os.Bundle;
+import android.widget.*;
+import java.text.NumberFormat;
+import java.util.Locale;
+
+public class MainActivity extends AppCompatActivity {
+
+    private EditText etS1, etS2, etS3, etMeses;
+    private Spinner spSolicitacao; // 1ª, 2ª, 3ª+
+    private CheckBox cbSemJustaCausa;
+    private TextView tvResumo;
+
+    // Tabela 2025 (MTE) — ver fontes citadas
+    private static final double MIN_WAGE_2025 = 1518.00;
+    private static final double BRACKET1_MAX  = 2138.76;
+    private static final double BRACKET2_MAX  = 3564.96;
+    private static final double BRACKET2_BASE = 1711.01;
+    private static final double BRACKET3_VAL  = 2424.11;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+
+        cbSemJustaCausa = findViewById(R.id.cbSemJustaCausa);
+        etS1 = findViewById(R.id.etS1);
+        etS2 = findViewById(R.id.etS2);
+        etS3 = findViewById(R.id.etS3);
+        etMeses = findViewById(R.id.etMeses);
+        tvResumo = findViewById(R.id.tvResumo);
+
+        spSolicitacao = findViewById(R.id.spSolicitacao);
+        ArrayAdapter<String> ad = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_item,
+                new String[]{"1ª", "2ª", "3ª ou mais"});
+        ad.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spSolicitacao.setAdapter(ad);
+
+        Button btnCalc = findViewById(R.id.btnCalc);
+        btnCalc.setOnClickListener(v -> calcular());
+    }
+
+    private void calcular() {
+        try {
+            if (!cbSemJustaCausa.isChecked()) {
+                tvResumo.setText("Sem direito: precisa ser demissão sem justa causa.");
+                return;
+            }
+            double s1 = parse(etS1), s2 = parse(etS2), s3 = parse(etS3);
+            int meses = Integer.parseInt(etMeses.getText().toString().trim());
+            double media = (s1 + s2 + s3) / 3.0;
+            double parcela = calcularParcela2025(media);
+            int qtd = calcularQtdParcelas(meses, spSolicitacao.getSelectedItemPosition());
+
+            NumberFormat br = NumberFormat.getCurrencyInstance(new Locale("pt","BR"));
+
+            if (qtd == 0) {
+                tvResumo.setText("Sem direito (tempo insuficiente)."
+                        + "\nMédia: " + br.format(media)
+                        + "\nParcela estimada: " + br.format(parcela));
+                return;
+            }
+
+            double total = parcela * qtd;
+            tvResumo.setText(
+                    "Direito: SIM\n" +
+                    "Média salarial: " + br.format(media) + "\n" +
+                    "Parcela (2025): " + br.format(parcela) + "\n" +
+                    "Quantidade de parcelas: " + qtd + "\n" +
+                    "Total estimado: " + br.format(total)
+            );
+        } catch (Exception e) {
+            Toast.makeText(this, "Preencha todos os campos corretamente.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private double calcularParcela2025(double media) {
+        double v;
+        if (media <= BRACKET1_MAX) {
+            v = media * 0.8;
+        } else if (media <= BRACKET2_MAX) {
+            v = BRACKET2_BASE + 0.5 * (media - BRACKET1_MAX);
+        } else {
+            v = BRACKET3_VAL;
+        }
+        if (v < MIN_WAGE_2025) v = MIN_WAGE_2025;
+        return Math.round(v * 100.0) / 100.0;
+    }
+
+    // idx: 0=1ª, 1=2ª, 2=3ª+
+    private int calcularQtdParcelas(int meses, int idx) {
+        switch (idx) {
+            case 0: // 1ª
+                if (meses >= 24) return 5;
+                if (meses >= 12) return 4;
+                return 0;
+            case 1: // 2ª
+                if (meses >= 24) return 5;
+                if (meses >= 12) return 4;
+                if (meses >= 9)  return 3;
+                return 0;
+            default: // 3ª+
+                if (meses >= 24) return 5;
+                if (meses >= 12) return 4;
+                if (meses >= 6)  return 3;
+                return 0;
+        }
+    }
+
+    private double parse(EditText et) {
+        return Double.parseDouble(et.getText().toString().trim().replace(',', '.'));
+    }
+}
+
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <LinearLayout
+        android:orientation="vertical" android:padding="20dp"
+        android:layout_width="match_parent" android:layout_height="wrap_content">
+
+        <CheckBox
+            android:id="@+id/cbSemJustaCausa"
+            android:text="Demissão sem justa causa"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+
+        <EditText android:id="@+id/etS1" android:hint="Salário mês 1 (R$)" android:inputType="numberDecimal"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"/>
+        <EditText android:id="@+id/etS2" android:hint="Salário mês 2 (R$)" android:inputType="numberDecimal"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"/>
+        <EditText android:id="@+id/etS3" android:hint="Salário mês 3 (R$)" android:inputType="numberDecimal"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"/>
+
+        <EditText android:id="@+id/etMeses" android:hint="Meses trabalhados (últimos 36)"
+            android:inputType="number" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"/>
+
+        <Spinner android:id="@+id/spSolicitacao"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"/>
+
+        <Button android:id="@+id/btnCalc" android:text="Calcular"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"/>
+
+        <TextView android:id="@+id/tvResumo" android:text="Informe os dados e toque em Calcular"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp"/>
+    </LinearLayout>
+</ScrollView>
+
+
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.example.seguro">
+    <application
+        android:label="Seguro Desemprego"
+        android:theme="@style/Theme.Material3.DayNight.NoActionBar">
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
